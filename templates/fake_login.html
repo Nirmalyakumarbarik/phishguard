@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Secure Account Verification — {{ company }}</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #f0f4f8; font-family: 'Segoe UI', Arial, sans-serif;
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+}
+.login-card {
+  background: white; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.12);
+  padding: 2.5rem 2.2rem; width: 100%; max-width: 420px;
+}
+.logo-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 1.8rem; }
+.logo-icon { width: 40px; height: 40px; background: #1e40af; border-radius: 8px;
+             display: flex; align-items: center; justify-content: center;
+             color: white; font-weight: 700; font-size: 1.1rem; }
+.logo-text { font-size: 1rem; font-weight: 600; color: #1e293b; }
+.logo-text span { display: block; font-size: 0.75rem; font-weight: 400; color: #64748b; }
+h2 { font-size: 1.3rem; font-weight: 700; color: #0f172a; margin-bottom: 0.4rem; }
+.sub { font-size: 0.85rem; color: #64748b; margin-bottom: 1.8rem; line-height: 1.5; }
+.alert-bar {
+  background: #fef3c7; border: 1px solid #fbbf24; border-radius: 7px;
+  padding: 0.7rem 1rem; font-size: 0.82rem; color: #92400e;
+  margin-bottom: 1.4rem; display: flex; align-items: flex-start; gap: 8px;
+}
+label { font-size: 0.83rem; font-weight: 500; color: #374151; display: block; margin-bottom: 5px; }
+input[type=text], input[type=password] {
+  width: 100%; padding: 0.65rem 0.9rem; border: 1.5px solid #d1d5db;
+  border-radius: 7px; font-size: 0.9rem; margin-bottom: 1.1rem; color: #0f172a;
+  transition: border-color .2s;
+}
+input:focus { outline: none; border-color: #3b82f6; }
+.submit-btn {
+  width: 100%; padding: 0.75rem; background: #1d4ed8; color: white;
+  border: none; border-radius: 7px; font-size: 0.95rem; font-weight: 600;
+  cursor: pointer; transition: background .2s;
+}
+.submit-btn:hover { background: #1e40af; }
+.footer-links { text-align: center; margin-top: 1.2rem; font-size: 0.8rem; color: #64748b; }
+.footer-links a { color: #3b82f6; }
+.security-bar {
+  display: flex; align-items: center; gap: 6px; justify-content: center;
+  margin-top: 1.5rem; font-size: 0.78rem; color: #64748b;
+}
+</style>
+</head>
+<body>
+<div class="login-card">
+  <div class="logo-bar">
+    <div class="logo-icon">{{ company[0].upper() if company else 'C' }}</div>
+    <div class="logo-text">
+      {{ company }} IT Security
+      <span>Secure Portal</span>
+    </div>
+  </div>
+
+  <div class="alert-bar">
+    ⚠️ <span><strong>Action Required:</strong> Your account requires immediate verification. Please sign in to continue.</span>
+  </div>
+
+  <h2>Verify Your Identity</h2>
+  <p class="sub">Hi {{ name }}, your {{ company }} account access has been flagged for security review. Please log in to restore full access.</p>
+
+  <form action="/submit/{{ cid }}" method="POST">
+    <label for="username">Email Address</label>
+    <input type="text" id="username" name="username" placeholder="you@{{ company.lower().replace(' ','')}}.ac.in" required/>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" placeholder="Enter your password" required/>
+    <button type="submit" class="submit-btn">Verify & Continue →</button>
+  </form>
+
+  <div class="footer-links">
+    <a href="#">Forgot password?</a> · <a href="#">Contact IT Support</a>
+  </div>
+  <div class="security-bar">
+    🔒 Secured by {{ company }} IT Security · SSL Encrypted
+  </div>
+</div>
+</body>
+</html>

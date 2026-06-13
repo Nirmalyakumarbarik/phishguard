@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}⚠️ You Were Phished — PhishGuard{% endblock %}
+{% block extra_head %}
+<style>
+.reveal-hero { text-align: center; padding: 3rem 1rem 2rem; }
+.caught-icon { font-size: 4rem; margin-bottom: 1rem; }
+.reveal-hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+.reveal-hero h1.caught { color: #ef4444; }
+.reveal-hero h1.safe   { color: #10b981; }
+.reveal-hero p { color: var(--muted); max-width: 560px; margin: 0 auto; line-height: 1.7; }
+.flags-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 2rem; }
+.flag-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; display: flex; gap: 12px; }
+.flag-icon { font-size: 1.5rem; flex-shrink: 0; }
+.flag-card h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+.flag-card p  { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.osint-reveal { background: #2d1b00; border: 1px solid var(--yellow); border-radius: 10px; padding: 1.4rem; margin-top: 2rem; }
+.osint-reveal h3 { color: var(--yellow); margin-bottom: 0.8rem; font-size: 0.95rem; }
+.osint-item { display: inline-block; background: var(--card); border-radius: 5px; padding: 3px 10px; font-size: 0.8rem; margin: 3px; color: var(--text); }
+.actions { display: flex; gap: 12px; justify-content: center; margin-top: 2.5rem; flex-wrap: wrap; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="reveal-hero">
+    {% if caught %}
+    <div class="caught-icon">🎣</div>
+    <h1 class="caught">You were phished, {{ name }}!</h1>
+    <p>You entered your credentials on a fake login page. In a real attack, your account would now be compromised. Don't worry — this was a simulation designed to help you learn.</p>
+    {% else %}
+    <div class="caught-icon">✅</div>
+    <h1 class="safe">Good instincts, {{ name }}!</h1>
+    <p>You clicked the phishing link but didn't enter your credentials. Good job — but let's look at the red flags you should have caught earlier.</p>
+    {% endif %}
+  </div>
+
+  <h2 style="font-size:1.1rem;margin-bottom:0.5rem">🚩 Red Flags in the Email</h2>
+  <p style="color:var(--muted);font-size:0.85rem">Here's what a trained eye would have spotted immediately:</p>
+
+  <div class="flags-grid">
+    <div class="flag-card">
+      <div class="flag-icon">🔗</div>
+      <div>
+        <h3>Suspicious Link Domain</h3>
+        <p>The link didn't match the real {{ company }} domain. Always hover over links before clicking to see the actual URL.</p>
+      </div>
+    </div>
+    <div class="flag-card">
+      <div class="flag-icon">⏰</div>
+      <div>
+        <h3>Artificial Urgency</h3>
+        <p>"Immediate action required" is a classic pressure tactic. Legitimate organisations rarely demand instant action via email.</p>
+      </div>
+    </div>
+    <div class="flag-card">
+      <div class="flag-icon">📧</div>
+      <div>
+        <h3>Unexpected Email</h3>
+        <p>You weren't expecting this email. Unsolicited security requests are a major red flag, even if they look official.</p>
+      </div>
+    </div>
+    <div class="flag-card">
+      <div class="flag-icon">🔐</div>
+      <div>
+        <h3>Credentials Requested</h3>
+        <p>Legitimate IT departments never ask you to re-enter your password via an email link. Always go directly to the official website.</p>
+      </div>
+    </div>
+    <div class="flag-card">
+      <div class="flag-icon">🤖</div>
+      <div>
+        <h3>AI-Personalised Attack</h3>
+        <p>Your name and organisation were used to make it feel real. Modern attackers use public data to personalise attacks exactly like this.</p>
+      </div>
+    </div>
+    <div class="flag-card">
+      <div class="flag-icon">🌐</div>
+      <div>
+        <h3>Fake Login Page</h3>
+        <p>The login page looked real but wasn't. Always check the browser's address bar for the correct domain and a valid HTTPS certificate.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- OSINT reveal -->
+  {% if osint %}
+  <div class="osint-reveal">
+    <h3>⚠️ This is the public data used to personalise your attack</h3>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px">This info was found in under 10 seconds from public sources. Attackers do this every day.</p>
+    {% if osint.possible_role %}<span class="osint-item">Role: {{ osint.possible_role }}</span>{% endif %}
+    {% if osint.location_hint %}<span class="osint-item">Location: {{ osint.location_hint }}</span>{% endif %}
+    {% for i in osint.interests %}<span class="osint-item">Interest: {{ i }}</span>{% endfor %}
+    {% for s in osint.social_hints %}<span class="osint-item">{{ s }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="actions">
+    <a href="/report/{{ cid }}" class="btn btn-primary">📄 Download My Awareness Report (PDF)</a>
+    <a href="/simulate" class="btn btn-ghost">🔁 Run Another Simulation</a>
+    <a href="/dashboard" class="btn btn-ghost">📊 View Dashboard</a>
+  </div>
+
+  <div style="text-align:center;margin-top:2rem;padding-bottom:2rem">
+    <p style="font-size:0.8rem;color:var(--muted)">This was a PhishGuard awareness simulation. No real data was stored or misused.<br>Share this platform with your friends to help them stay safe online.</p>
+  </div>
+</div>
+{% endblock %}

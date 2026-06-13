@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Live Dashboard — PhishGuard{% endblock %}
+{% block extra_head %}
+<style>
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; }
+.stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+.stat-val { font-size: 2rem; font-weight: 700; }
+.stat-val.red { color: var(--red); }
+.stat-val.yellow { color: var(--yellow); }
+.stat-val.green { color: var(--green); }
+.stat-val.blue { color: var(--blue); }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th { text-align: left; padding: 0.7rem 1rem; background: var(--surface); color: var(--muted); font-size: 0.75rem; letter-spacing: .05em; text-transform: uppercase; }
+td { padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+.event-tag { display: inline-block; font-size: 0.73rem; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+.ev-link  { background: #2d1b00; color: var(--yellow); }
+.ev-creds { background: #3b0a0a; color: var(--red); }
+.ev-other { background: #0c1a4a; color: var(--blue); }
+.live-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; display: inline-block; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin: 2rem 0 1rem; }
+.section-header h2 { font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem;flex-wrap:wrap;gap:1rem">
+    <div>
+      <h2 style="font-size:1.4rem">📊 Live Attack Dashboard</h2>
+      <p style="color:var(--muted);font-size:0.85rem;margin-top:4px">Real-time tracking of all simulations</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:0.83rem;color:var(--muted)">
+      <div class="live-dot"></div> Live · auto-refreshes every 5s
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Campaigns</div>
+      <div class="stat-val blue" id="s-total">{{ stats.total }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Links Clicked</div>
+      <div class="stat-val yellow" id="s-clicked">{{ stats.clicked }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Credentials Submitted</div>
+      <div class="stat-val red" id="s-submitted">{{ stats.submitted }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Click Rate</div>
+      <div class="stat-val green" id="s-rate">
+        {% if stats.total > 0 %}{{ ((stats.clicked / stats.total) * 100)|round|int }}%{% else %}—{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Events feed -->
+  <div class="section-header">
+    <h2><div class="live-dot"></div> Live Events Feed</h2>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table id="events-table">
+      <thead><tr>
+        <th>#</th><th>Campaign</th><th>Event</th><th>IP</th><th>Time</th>
+      </tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td style="color:var(--muted)">{{ e[0] }}</td>
+          <td>{{ e[1][:8] }}…</td>
+          <td>
+            {% if e[2] == 'link_clicked' %}
+              <span class="event-tag ev-link">🔗 Link Clicked</span>
+            {% elif e[2] == 'credentials_submitted' %}
+              <span class="event-tag ev-creds">⚠️ Creds Submitted</span>
+            {% else %}
+              <span class="event-tag ev-other">{{ e[2] }}</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--muted)">{{ e[3] }}</td>
+          <td style="color:var(--muted)">{{ e[5] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:2rem">No events yet — run a simulation to see live tracking here</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Campaigns -->
+  <div class="section-header" style="margin-top:2.5rem">
+    <h2>🎯 All Campaigns</h2>
+    <a href="/simulate" class="btn btn-primary" style="font-size:0.85rem;padding:0.5rem 1.1rem">+ New Simulation</a>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:3rem">
+    <table>
+      <thead><tr><th>Campaign ID</th><th>Target Name</th><th>Company</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for c in campaigns %}
+        <tr>
+          <td style="font-family:monospace;color:var(--muted)">{{ c[0] }}</td>
+          <td style="font-weight:500">{{ c[1] }}</td>
+          <td>{{ c[3] }}</td>
+          <td style="color:var(--muted)">{{ c[6] }}</td>
+          <td>
+            <a href="/reveal/{{ c[0] }}" style="font-size:0.8rem;margin-right:10px">View Reveal</a>
+            <a href="/report/{{ c[0] }}" style="font-size:0.8rem">📄 PDF</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:2rem">No campaigns yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// Auto-refresh every 5 seconds
+setInterval(async () => {
+  try {
+    const d = await (await fetch("/api/stats")).json();
+    // Update events table
+    const tbody = document.querySelector("#events-table tbody");
+    if (d.events.length) {
+      tbody.innerHTML = d.events.map(e => {
+        const tag = e.event === "link_clicked"
+          ? `<span class="event-tag ev-link">🔗 Link Clicked</span>`
+          : e.event === "credentials_submitted"
+          ? `<span class="event-tag ev-creds">⚠️ Creds Submitted</span>`
+          : `<span class="event-tag ev-other">${e.event}</span>`;
+        return `<tr>
+          <td style="color:var(--muted)">${e.id}</td>
+          <td>${e.campaign.slice(0,8)}…</td>
+          <td>${tag}</td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--muted)">${e.time}</td>
+        </tr>`;
+      }).join("");
+    }
+  } catch(e) {}
+}, 5000);
+</script>
+{% endblock %}

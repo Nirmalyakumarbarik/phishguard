@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Simulate Attack — PhishGuard{% endblock %}
+{% block extra_head %}
+<style>
+.sim-wrap { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; margin-top: 2rem; }
+@media(max-width:800px){ .sim-wrap { grid-template-columns:1fr; } }
+.panel-title { font-size: 1rem; font-weight: 600; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 8px; }
+.step-indicator { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+.step { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background .3s; }
+.step.active { background: var(--accent); }
+.osint-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-top: 1rem; display: none; }
+.osint-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+.osint-row:last-child { border-bottom: none; }
+.osint-key { color: var(--muted); }
+.osint-val { color: var(--text); font-weight: 500; max-width: 200px; word-break: break-word; }
+.email-preview { background: #fff; border-radius: 8px; padding: 1.5rem; min-height: 300px; display: none; }
+.link-box { background: var(--surface); border: 1px solid #f97316; border-radius: 8px; padding: 1rem; margin-top: 1rem; display: none; }
+.link-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+.link-url { font-size: 0.85rem; color: var(--accent); word-break: break-all; }
+.copy-btn { background: var(--accent); color: white; border: none; border-radius: 5px; padding: 5px 12px; font-size: 0.8rem; cursor: pointer; margin-top: 8px; }
+.spinner { display: none; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.status-msg { font-size: 0.85rem; color: var(--muted); text-align: center; margin-top: 8px; display: none; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <h2 style="margin-top:1.5rem">🎯 Launch a Simulation</h2>
+  <p style="color:var(--muted);margin-top:6px;font-size:0.9rem">Enter target info → AI builds the attack → Copy the phishing link → Watch the dashboard live</p>
+
+  <div class="sim-wrap">
+    <!-- LEFT: Form -->
+    <div>
+      <div class="card">
+        <div class="step-indicator">
+          <div class="step active" id="s1"></div>
+          <div class="step" id="s2"></div>
+          <div class="step" id="s3"></div>
+        </div>
+        <div class="panel-title">🧑 Target Information</div>
+
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input id="inp-name" type="text" placeholder="e.g. Chiku Patel"/>
+        </div>
+        <div class="form-group">
+          <label>Email (optional)</label>
+          <input id="inp-email" type="email" placeholder="chiku@example.com"/>
+        </div>
+        <div class="form-group">
+          <label>Company / College *</label>
+          <input id="inp-company" type="text" placeholder="e.g. Srusti Academy"/>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%" onclick="runSimulation()">
+          🚀 Run OSINT + Generate Attack
+        </button>
+        <div class="spinner" id="spinner" style="margin-top:14px"></div>
+        <div class="status-msg" id="status-msg"></div>
+
+        <!-- OSINT results -->
+        <div class="osint-block" id="osint-block">
+          <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:8px">🔍 OSINT DATA FOUND</div>
+          <div id="osint-rows"></div>
+        </div>
+
+        <!-- Phishing link -->
+        <div class="link-box" id="link-box">
+          <p>🔗 YOUR PHISHING LINK — share with target (with consent)</p>
+          <div class="link-url" id="phish-link"></div>
+          <button class="copy-btn" onclick="copyLink()">📋 Copy Link</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Email preview -->
+    <div>
+      <div class="card" style="min-height:420px">
+        <div class="panel-title">📧 AI-Generated Phishing Email Preview</div>
+        <p style="color:var(--muted);font-size:0.85rem" id="preview-hint">
+          Fill in the form and click "Run OSINT + Generate Attack" to see the personalised phishing email the AI creates.
+        </p>
+        <div id="email-frame" style="display:none;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-top:1rem"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentCid = null;
+
+async function runSimulation() {
+  const name    = document.getElementById("inp-name").value.trim();
+  const email   = document.getElementById("inp-email").value.trim();
+  const company = document.getElementById("inp-company").value.trim();
+  if (!name || !company) { alert("Name and Company are required."); return; }
+
+  setLoading(true, "Running OSINT scan…");
+  document.getElementById("osint-block").style.display = "none";
+  document.getElementById("link-box").style.display    = "none";
+  document.getElementById("email-frame").style.display = "none";
+  document.getElementById("preview-hint").style.display = "block";
+
+  try {
+    const res  = await fetch("/api/create-campaign", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({name, email, company})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); setLoading(false); return; }
+
+    currentCid = data.campaign_id;
+
+    // Show OSINT
+    const osint  = data.osint;
+    const rows   = document.getElementById("osint-rows");
+    rows.innerHTML = "";
+    const fields = [
+      ["Role",      osint.possible_role],
+      ["Location",  osint.location_hint],
+      ["Interests", (osint.interests||[]).join(", ")],
+      ["Socials",   (osint.social_hints||[]).join(", ") || "None found"]
+    ];
+    fields.forEach(([k,v]) => {
+      if (v) rows.innerHTML += `<div class="osint-row"><span class="osint-key">${k}</span><span class="osint-val">${v}</span></div>`;
+    });
+    document.getElementById("osint-block").style.display = "block";
+    document.getElementById("s2").classList.add("active");
+
+    // Show email preview
+    setLoading(true, "AI generating phishing email…");
+    const frame = document.getElementById("email-frame");
+    frame.innerHTML = data.email_preview;
+    // Replace placeholder link with real one
+    frame.querySelectorAll("a[href='#phish-link'], a[href*='phish-link']").forEach(a => {
+      a.href = data.phish_link;
+    });
+    frame.style.display  = "block";
+    document.getElementById("preview-hint").style.display = "none";
+    document.getElementById("s3").classList.add("active");
+
+    // Show link
+    document.getElementById("phish-link").textContent = data.phish_link;
+    document.getElementById("link-box").style.display  = "block";
+
+    setLoading(false);
+  } catch(e) {
+    alert("Error: " + e.message);
+    setLoading(false);
+  }
+}
+
+function setLoading(on, msg="") {
+  document.getElementById("spinner").style.display    = on ? "block" : "none";
+  document.getElementById("status-msg").style.display = on ? "block" : "none";
+  document.getElementById("status-msg").textContent   = msg;
+}
+
+function copyLink() {
+  const url = document.getElementById("phish-link").textContent;
+  navigator.clipboard.writeText(url).then(() => alert("Link copied!"));
+}
+</script>
+{% endblock %}
